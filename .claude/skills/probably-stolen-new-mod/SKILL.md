@@ -1,6 +1,6 @@
 ---
 name: probably-stolen-new-mod
-description: Bootstrap a new Probably Stolen mod in a repository made from probably-stolen-mod-template (mod project, manifest, tests, solution, Local.props, starter content) after asking the author their choices.
+description: Bootstrap a new Probably Stolen mod in this repository (mod project, manifest, tests, solution, Local.props, starter content) after asking the author their choices. Use when the user says "Create new probably stolen mod", asks to create, start, set up or scaffold a new Probably Stolen mod, or runs /probably-stolen-new-mod.
 ---
 
 # Bootstrap a Probably Stolen mod in this repository
