@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace ProbablyStolenMod.Tests
+namespace {{PROJECT}}.Tests
 {
     /// <summary>Finds the repository and the mod's folder from the test's output directory.</summary>
     static class ModPaths

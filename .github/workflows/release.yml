@@ -30,7 +30,11 @@ jobs:
       - id: version
         name: Tag must match manifest.xml
         run: |
-          manifest=$(find src -mindepth 2 -maxdepth 2 -name manifest.xml | head -n1)
+          manifest=$(find src -mindepth 2 -maxdepth 2 -name manifest.xml 2>/dev/null | head -n1 || true)
+          if [ -z "$manifest" ]; then
+            echo "::error::No src/<Mod>/manifest.xml: bootstrap the mod first (probably-stolen-new-mod skill)"
+            exit 1
+          fi
           tag() { sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" "$manifest" | head -n1 | tr -d '\r'; }
           version=$(tag ModVersion)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then

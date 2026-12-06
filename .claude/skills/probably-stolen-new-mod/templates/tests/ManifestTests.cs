@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
-namespace ProbablyStolenMod.Tests
+namespace {{PROJECT}}.Tests
 {
     // Checks manifest.xml against the rules of the game's mod loader, without the game.
     public class ManifestTests

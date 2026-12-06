@@ -1,8 +1,8 @@
 using System;
-using ProbablyStolenMod.Logic;
+using {{PROJECT}}.Logic;
 using Xunit;
 
-namespace ProbablyStolenMod.Tests
+namespace {{PROJECT}}.Tests
 {
     // Example unit tests for game-independent code in src/<Mod>/Logic/. Replace with your own.
     public class LogicTests

@@ -11,32 +11,38 @@ https://github.com/mortedecai/probably-stolen-mod-template[probably-stolen-mod-t
 |===
 | Path | What
 
+| `.claude/skills/probably-stolen-new-mod/` | The bootstrap skill and its file templates.
 | `src/<Mod>/` | The mod: `.csproj`, `manifest.xml`, `ModEntry.cs`, `preview.png`, asset folders.
 | `src/<Mod>/Logic/` | Game-independent code (rules, maths). Unit tested on GitHub without the game.
 | `tests/<Mod>.Tests/` | xUnit tests: `Logic/` unit tests plus checks of `manifest.xml` and assets.
 | `docs/<section>/` | AsciiDoc pages. Each section becomes a folder of the docs site and a zip.
 | `build/Package.targets` | Release packaging (zips for Workshop, Nexus Mods and your site).
 | `steam/` | Workshop upload script and the Workshop item ID.
-| `tools/` | `init-mod.sh`, `build-docs.sh`, `changelog-section.sh`.
-| `.github/workflows/` | CI, Docs (GitHub Pages), Release, Initialize.
+| `tools/` | `build-docs.sh`, `changelog-section.sh`.
+| `.github/workflows/` | CI, Docs (GitHub Pages), Release.
 | `CHANGELOG.md` | Release notes, one `## [x.y.z]` section per version.
 |===
 
 == Start a new mod
 
-. On GitHub, click *Use this template* > *Create a new repository*.
-. Rename the placeholders, either way:
-** GitHub: *Actions* > *Initialize mod from template* > *Run workflow*, fill in the names.
-** Locally (macOS, Linux, or Git Bash on Windows):
+. On GitHub, click *Use this template* > *Create a new repository*, and clone it.
+. Open it in Claude Code and run `/probably-stolen-new-mod`. The skill asks for:
+** the mod ID (permanent), project name, display name, author, version, description and
+   target game version,
+** starter content: bare entry class, example item and sprite, F9 spawn button,
+   game-loaded hook, Harmony patch, or anything from the official guide,
+** whether to reference Harmony, build into the game now, and commit.
 +
-[source,sh]
-----
-tools/init-mod.sh SynthNoodles synth_noodles "Synth Noodles" Mortedecai "Noodles, but synthetic."
-----
-. Copy `Local.props.example` to `Local.props` (git ignores it) and set `GameDir` to the folder
-  that contains `Probably Stolen.exe`. Or set the `PROBABLY_STOLEN_DIR` environment variable.
+It finds your game folder (or asks), writes `src/<Mod>/`, `tests/<Mod>.Tests/`, the `.sln`
+and `Local.props`, runs the tests, and builds if the game is there.
+. Without Claude Code, do the same by hand from `.claude/skills/probably-stolen-new-mod/SKILL.md`
+  and its `templates/` folder, and copy `Local.props.example` to `Local.props`.
 . *Settings* > *Pages* > *Source*: *GitHub Actions*, to publish the docs.
 . Replace `src/<Mod>/preview.png` (Workshop preview, under 1 MB) and the example `Logic/` code.
+
+On a Mac (or any machine without the game) you can still build: copy the game's
+`Probably Stolen_Data/Managed` folder there, outside the repository, and point `GameDir` at
+the folder that contains it. Copy it again after each game update.
 
 == Build and test locally
 

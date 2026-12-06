@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using Xunit;
 
-namespace ProbablyStolenMod.Tests
+namespace {{PROJECT}}.Tests
 {
     // Checks the files that ship with the mod.
     public class AssetTests

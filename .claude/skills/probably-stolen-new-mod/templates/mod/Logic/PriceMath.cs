@@ -1,6 +1,6 @@
 using System;
 
-namespace ProbablyStolenMod.Logic
+namespace {{PROJECT}}.Logic
 {
     // Code in Logic/ must not use game or Unity types: the test project compiles these files
     // on its own (without the game), so CI can unit test them on GitHub's runners.

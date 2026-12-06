@@ -20,10 +20,16 @@ docs="$root/docs"
 
 command -v asciidoctor >/dev/null || { echo "asciidoctor not found: gem install asciidoctor" >&2; exit 1; }
 
-manifest="$(find "$root/src" -mindepth 2 -maxdepth 2 -name manifest.xml | head -n1)"
+manifest="$(find "$root/src" -mindepth 2 -maxdepth 2 -name manifest.xml 2>/dev/null | head -n1 || true)"
 tag() { sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" "$manifest" | head -n1 | tr -d '\r'; }
-mod_name="$(tag Name)"
-mod_version="$(tag ModVersion)"
+if [[ -n "$manifest" ]]; then
+  mod_name="$(tag Name)"
+  mod_version="$(tag ModVersion)"
+else
+  # Not bootstrapped yet (the template itself).
+  mod_name="Probably Stolen mod template"
+  mod_version="dev"
+fi
 
 rm -rf "$out" "$dist"
 mkdir -p "$out" "$dist"

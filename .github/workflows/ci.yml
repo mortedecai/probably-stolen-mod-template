@@ -24,7 +24,12 @@ jobs:
           dotnet-version: 8.0.x
       - name: Unit, manifest and asset tests
         run: |
-          for project in tests/*/*.csproj; do
+          shopt -s nullglob
+          projects=(tests/*/*.csproj)
+          if [ ${#projects[@]} -eq 0 ]; then
+            echo "::notice::No mod yet: bootstrap one with the probably-stolen-new-mod skill (see README)."
+          fi
+          for project in "${projects[@]}"; do
             dotnet test "$project" -c Release --logger "trx" --results-directory TestResults
           done
       - name: Upload test results
