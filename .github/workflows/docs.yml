@@ -1,0 +1,54 @@
+name: Docs
+
+# Builds every docs/<section>/ folder from AsciiDoc and publishes the result to GitHub Pages.
+# The per-section zips (for your own website) are kept as the "docs-zips" artifact of each run
+# and attached to every release by the Release workflow.
+# One-time setup: Settings > Pages > Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'tools/build-docs.sh'
+      - 'src/*/manifest.xml'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install asciidoctor --no-document
+      - run: tools/build-docs.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: docs-zips
+          path: _dist/*.zip
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

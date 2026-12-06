@@ -1,0 +1,11 @@
+<Project>
+  <!-- Shared by every project in the repository. -->
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <ArtifactsDir>$(RepoRoot)artifacts\</ArtifactsDir>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <!-- Machine-specific settings, not committed: sets GameDir (see Local.props.example). -->
+  <Import Project="$(RepoRoot)Local.props" Condition="Exists('$(RepoRoot)Local.props')" />
+</Project>

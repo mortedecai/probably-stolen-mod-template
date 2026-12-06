@@ -1,0 +1,81 @@
+<Project>
+  <!--
+    Release packaging, imported by the mod's .csproj.
+
+      dotnet build -c Release -p:PackageMod=true -p:InstallMod=false
+
+    Produces in artifacts/package/:
+      <id>-<version>.zip            manual install: one <Mod>/ folder to drop into <game>/Mods/
+                                     (upload to Nexus Mods and to your own site)
+      <id>-<version>-workshop.zip   the Workshop content folder, for steam/workshop-upload.*
+      workshop/content/             the same, unzipped (steamcmd uploads a folder)
+      SHA256SUMS.txt                checksums for the zips, for your site
+
+    Only the DLL, manifest.xml, preview.png and @(ModAsset) are packaged: the whole Workshop
+    item is scanned, so source art (.psd, .aseprite), zips and installers must never get in.
+  -->
+
+  <PropertyGroup>
+    <PackageDir>$(ArtifactsDir)package\</PackageDir>
+    <PackageStageDir>$(PackageDir)mod\</PackageStageDir>
+    <PackageModDir>$(PackageStageDir)$(MSBuildProjectName)\</PackageModDir>
+    <WorkshopDir>$(PackageDir)workshop\</WorkshopDir>
+    <WorkshopContentDir>$(WorkshopDir)content\</WorkshopContentDir>
+    <!-- File types that must never ship. The allow-list above should make this impossible;
+         this is the safety net. -->
+    <ForbiddenPackageExtensions>.psd;.aseprite;.ase;.kra;.xcf;.zip;.7z;.rar;.exe;.msi;.bat;.cmd;.ps1;.sh;.pdb;.git</ForbiddenPackageExtensions>
+  </PropertyGroup>
+
+  <!-- -p:PackageMod=true packages after the build; works on the .sln, unlike -t:Package. -->
+  <Target Name="PackageAfterBuild" AfterTargets="Build" DependsOnTargets="Package" Condition="'$(PackageMod)' == 'true'" />
+
+  <Target Name="ReadModManifest">
+    <XmlPeek XmlInputPath="manifest.xml" Query="/Manifest/ID/text()">
+      <Output TaskParameter="Result" PropertyName="ModId" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="manifest.xml" Query="/Manifest/ModVersion/text()">
+      <Output TaskParameter="Result" PropertyName="ModVersion" />
+    </XmlPeek>
+    <Error Condition="'$(ModId)' == '' or '$(ModVersion)' == ''" Text="manifest.xml needs ID and ModVersion elements." />
+    <PropertyGroup>
+      <PackageBaseName>$(ModId)-$(ModVersion)</PackageBaseName>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="Package" DependsOnTargets="ReadModManifest">
+    <Error Condition="'$(Configuration)' != 'Release'" Text="Package a Release build: add -c Release." />
+    <Error Condition="!Exists('$(TargetPath)')" Text="$(TargetPath) not found: build first." />
+    <Warning Condition="!Exists('preview.png')" Text="No preview.png: the Workshop needs a preview image (under 1 MB)." />
+
+    <RemoveDir Directories="$(PackageDir)" />
+
+    <!-- 1. Stage the mod folder exactly as it goes into <game>/Mods/. -->
+    <Copy SourceFiles="$(TargetPath);manifest.xml" DestinationFolder="$(PackageModDir)" />
+    <Copy SourceFiles="preview.png" DestinationFolder="$(PackageModDir)" Condition="Exists('preview.png')" />
+    <Copy SourceFiles="@(ModAsset)" DestinationFiles="@(ModAsset->'$(PackageModDir)%(Identity)')" />
+
+    <!-- 2. Safety net: refuse to package anything on the forbidden list. -->
+    <ItemGroup>
+      <_StagedFile Include="$(PackageModDir)**\*" />
+      <_ForbiddenExt Include="$(ForbiddenPackageExtensions)" />
+      <_BadFile Include="$(PackageModDir)**\*%(_ForbiddenExt.Identity)" />
+    </ItemGroup>
+    <Error Condition="'@(_BadFile)' != ''" Text="Refusing to package forbidden files: @(_BadFile)" />
+
+    <!-- 3. Manual-install zip (Nexus Mods, your site): contains the <Mod>/ folder. -->
+    <ZipDirectory SourceDirectory="$(PackageStageDir)" DestinationFile="$(PackageDir)$(PackageBaseName).zip" Overwrite="true" />
+
+    <!-- 4. Workshop: steamcmd uploads the contents of a folder (the mod folder itself). -->
+    <Copy SourceFiles="@(_StagedFile)" DestinationFiles="@(_StagedFile->'$(WorkshopContentDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(WorkshopDir)" DestinationFile="$(PackageDir)$(PackageBaseName)-workshop.zip" Overwrite="true" />
+
+    <!-- 5. Checksums and a version file for scripts. -->
+    <GetFileHash Files="$(PackageDir)$(PackageBaseName).zip;$(PackageDir)$(PackageBaseName)-workshop.zip" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_ZipHash" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(PackageDir)SHA256SUMS.txt" Lines="@(_ZipHash->'%(FileHash)  %(Filename)%(Extension)')" Overwrite="true" />
+    <WriteLinesToFile File="$(PackageDir)package.env" Lines="MOD_ID=$(ModId);MOD_VERSION=$(ModVersion);MOD_FOLDER=$(MSBuildProjectName)" Overwrite="true" />
+
+    <Message Importance="high" Text="Packaged $(PackageBaseName) into $(PackageDir)" />
+  </Target>
+</Project>
