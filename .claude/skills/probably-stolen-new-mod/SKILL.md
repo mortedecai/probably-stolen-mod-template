@@ -65,11 +65,17 @@ reply. Skip a question only when the author already answered it or said to use d
 
 1. **Mod ID**: the permanent unique key (player approvals, saves and the Workshop use it).
    Lower case letters, digits, `_`, `-`, `.`; not starting with `.`; at most 64
-   characters. No default: suggest one from what the mod is about.
+   characters. Suggest `<author_name>_<mod_name>`: the author (question 4's default) and a
+   short mod name from what the mod is about, each lower case with spaces and other
+   characters turned into `_`, for example `mortedecai_synth_noodles`. The author prefix
+   keeps IDs from different authors apart. If the author changes their name in question 4,
+   update the suggested ID to match before the summary.
 2. **Project name**: the C# namespace, DLL and `Mods/` folder name. Letters and digits,
-   starting with a letter. Default: the ID in PascalCase without `_ - .`
-   (prefix `Mod` if it would start with a digit).
-3. **Display name**. Default: the ID in title case.
+   starting with a letter. Default: the mod name part of the ID (without the author
+   prefix) in PascalCase, for example `SynthNoodles` (prefix `Mod` if it would start with
+   a digit).
+3. **Display name**. Default: the mod name part of the ID in title case, for example
+   `Synth Noodles`.
 4. **Author**. Default: the configured author.
 5. **Mod version**. Default `0.1.0`. Release tags will be `v<version>`.
 6. **One-line description**. Default: `A mod for Probably Stolen.`
