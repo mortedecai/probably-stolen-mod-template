@@ -1,0 +1,120 @@
+name: Release
+
+# Push a tag v<ModVersion> (matching manifest.xml) to make a GitHub release with:
+#   <id>-<version>.zip            manual install: upload to Nexus Mods and your website
+#   <id>-<version>-workshop.zip   Workshop content folder, for steam/workshop-upload.sh
+#   SHA256SUMS.txt                checksums for your website
+#   docs-<section>-<version>.zip  each docs/<section>/ as HTML, for your website
+#   docs-site-<version>.zip       the whole docs site
+#
+# The mod zips need the game's DLLs, so they are built on your own runner when the repository
+# variable GAME_RUNNER is 'true'. Without it the release is created as a draft with the docs only:
+# build the packages locally, upload them to the draft and publish it (see docs/developer).
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check version and run tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        name: Tag must match manifest.xml
+        run: |
+          manifest=$(find src -mindepth 2 -maxdepth 2 -name manifest.xml | head -n1)
+          tag() { sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" "$manifest" | head -n1 | tr -d '\r'; }
+          version=$(tag ModVersion)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match <ModVersion>$version</ModVersion> in $manifest"
+            exit 1
+          fi
+          if [ -z "$(tools/changelog-section.sh "$version")" ]; then
+            echo "::warning::CHANGELOG.md has no '## [$version]' section: the release notes will be empty"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "name=$(tag Name)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Tests (no game needed)
+        run: |
+          for project in tests/*/*.csproj; do dotnet test "$project" -c Release; done
+
+  docs:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install asciidoctor --no-document
+      - run: tools/build-docs.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-docs
+          path: _dist/*.zip
+
+  mod:
+    name: Build and package the mod (self-hosted)
+    needs: check
+    if: vars.GAME_RUNNER == 'true'
+    runs-on: [self-hosted, probably-stolen]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and package
+        run: dotnet build -c Release -p:InstallMod=false -p:PackageMod=true
+      - name: Test
+        run: dotnet test -c Release --no-build
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-mod
+          path: |
+            artifacts/package/*.zip
+            artifacts/package/SHA256SUMS.txt
+
+  release:
+    needs: [check, docs, mod]
+    if: always() && needs.check.result == 'success' && needs.docs.result == 'success' && (needs.mod.result == 'success' || needs.mod.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          MOD_NAME: ${{ needs.check.outputs.name }}
+          MOD_BUILT: ${{ needs.mod.result == 'success' }}
+        run: |
+          tools/changelog-section.sh "$VERSION" > notes.md
+          draft=""
+          if [ "$MOD_BUILT" != "true" ]; then
+            draft="--draft"
+            {
+              echo
+              echo "> Draft: the mod packages were not built by CI (no game runner)."
+              echo "> Build them locally with \`dotnet build -c Release -p:PackageMod=true -p:InstallMod=false\`,"
+              echo "> upload \`artifacts/package/*.zip\` and \`SHA256SUMS.txt\` here, delete this note and publish."
+            } >> notes.md
+          fi
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$MOD_NAME $VERSION" --notes-file notes.md $draft

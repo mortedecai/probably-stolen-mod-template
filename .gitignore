@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+_site/
+_dist/
+Local.props
+.idea/
+.vs/
+*.user
+.DS_Store
+Thumbs.db

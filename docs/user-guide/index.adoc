@@ -1,0 +1,35 @@
+= {mod-name}: player guide
+
+Installing and using {mod-name} (version {revnumber}) for _Probably Stolen_.
+
+== Install
+
+=== Steam Workshop (recommended)
+
+. Open the mod's Workshop page and click *Subscribe*.
+. Start the game, open *Mods*, activate *{mod-name}* and restart when asked.
+
+Steam keeps the mod up to date.
+
+=== Manual install (Nexus Mods or direct download)
+
+. Download the zip for the version you want.
+. Extract it into the game's `Mods` folder, so that you get
+  `<game folder>/Mods/<mod folder>/manifest.xml`.
+  In Steam: right-click _Probably Stolen_ > *Manage* > *Browse local files* to find the game folder.
+. Start the game, open *Mods*, activate *{mod-name}* and restart when asked.
+
+To update, delete the old mod folder first, then extract the new zip.
+
+== Uninstall
+
+Deactivate the mod in the *Mods* menu, then unsubscribe on the Workshop or delete its folder from `Mods`.
+
+== Problems
+
+Please report bugs with the game version, the mod version and what you were doing.
+
+// Describe what the mod adds below: items, where to find them, settings.
+== What the mod adds
+
+TODO.

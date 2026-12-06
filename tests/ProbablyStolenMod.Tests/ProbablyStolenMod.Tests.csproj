@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs anywhere, without the game: it compiles the mod's Logic/ folder on its own
+       and checks the mod's files (manifest, assets) as data. -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <ModProjectDir>$(RepoRoot)src\ProbablyStolenMod\</ModProjectDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(ModProjectDir)Logic\**\*.cs" Link="ModLogic\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>

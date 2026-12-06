@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <!-- GameDir comes from Local.props at the repository root or the PROBABLY_STOLEN_DIR
+         environment variable. Local.props may also set ModDir to install somewhere else. -->
+    <GameDir Condition="'$(GameDir)' == ''">$(PROBABLY_STOLEN_DIR)</GameDir>
+    <Managed>$(GameDir)\Probably Stolen_Data\Managed\</Managed>
+    <ModDir Condition="'$(ModDir)' == ''">$(GameDir)\Mods\$(MSBuildProjectName)\</ModDir>
+    <!-- Set to false (dotnet build -p:InstallMod=false) to build without copying into the game. -->
+    <InstallMod Condition="'$(InstallMod)' == ''">true</InstallMod>
+    <!-- No .deps.json or .pdb next to the mod DLL: the game only loads what manifest.xml lists. -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Managed)Assembly-CSharp.dll')"
+           Text="Game not found. Set GameDir in Local.props (see Local.props.example) or the PROBABLY_STOLEN_DIR environment variable to the folder containing Probably Stolen.exe. Current GameDir: '$(GameDir)'" />
+  </Target>
+
+  <!-- The game's own DLLs: referenced from your install, never copied or committed. -->
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(Managed)Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(Managed)UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(Managed)UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- Uncomment for Harmony patches (not officially supported by the game):
+    <Reference Include="0Harmony"><HintPath>$(Managed)0Harmony.dll</HintPath><Private>false</Private></Reference>
+    -->
+  </ItemGroup>
+
+  <!-- Files that ship with the mod. Anything not matched here (.psd, .aseprite, notes...) stays out
+       of every package. Extend the list rather than using broad wildcards. -->
+  <ItemGroup>
+    <ModAsset Include="Textures\**\*.png;Textures\**\*.jpg;Sounds\**\*.wav;Sounds\**\*.ogg;Localization\**\*.csv;LootTables\**\*.json;Books\**\*.json" />
+    <None Remove="preview.png" />
+  </ItemGroup>
+
+  <!-- After each build, install the mod into the game's Mods folder. -->
+  <Target Name="InstallModFiles" AfterTargets="Build" Condition="'$(InstallMod)' == 'true'">
+    <Copy SourceFiles="$(TargetPath);manifest.xml" DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="preview.png" DestinationFolder="$(ModDir)" Condition="Exists('preview.png')" />
+    <Copy SourceFiles="@(ModAsset)" DestinationFiles="@(ModAsset->'$(ModDir)%(Identity)')" />
+    <Message Importance="high" Text="Installed into $(ModDir)" />
+  </Target>
+
+  <!-- dotnet build -c Release -t:Package  (see build/Package.targets) -->
+  <Import Project="$(RepoRoot)build\Package.targets" />
+
+</Project>

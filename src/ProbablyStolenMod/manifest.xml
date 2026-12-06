@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <!-- Permanent unique key: lower case letters, digits, _ - . (max 64). Never change it after release. -->
+  <ID>probably_stolen_mod</ID>
+  <Name>Probably Stolen Mod</Name>
+  <Author>Mortedecai</Author>
+  <!-- Single source of the mod's version: release tags must be v<ModVersion>. -->
+  <ModVersion>0.1.0</ModVersion>
+  <Description>A mod for Probably Stolen.</Description>
+  <GameVersions>
+    <Version>1.0.0</Version>
+  </GameVersions>
+  <Prerequisites />
+  <!-- Every DLL the game must load, relative to this folder. Nothing else is loaded. -->
+  <Assemblies>
+    <Assembly>ProbablyStolenMod.dll</Assembly>
+  </Assemblies>
+  <!-- What the code does beyond the game's API (files, network, ...). Most mods need none.
+       An undeclared capability refuses activation. Check with the F8 console: mod-scan probably_stolen_mod
+       Never add reflection-external, native, dynamic-code or threads: the game refuses them. -->
+  <Capabilities />
+</Manifest>

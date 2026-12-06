@@ -1,0 +1,181 @@
+= {mod-name}: developer guide
+:toclevels: 2
+
+How this repository builds, tests, documents and releases a _Probably Stolen_ mod.
+It started from the
+https://github.com/mortedecai/probably-stolen-mod-template[probably-stolen-mod-template].
+
+== Layout
+
+[cols="1,3"]
+|===
+| Path | What
+
+| `src/<Mod>/` | The mod: `.csproj`, `manifest.xml`, `ModEntry.cs`, `preview.png`, asset folders.
+| `src/<Mod>/Logic/` | Game-independent code (rules, maths). Unit tested on GitHub without the game.
+| `tests/<Mod>.Tests/` | xUnit tests: `Logic/` unit tests plus checks of `manifest.xml` and assets.
+| `docs/<section>/` | AsciiDoc pages. Each section becomes a folder of the docs site and a zip.
+| `build/Package.targets` | Release packaging (zips for Workshop, Nexus Mods and your site).
+| `steam/` | Workshop upload script and the Workshop item ID.
+| `tools/` | `init-mod.sh`, `build-docs.sh`, `changelog-section.sh`.
+| `.github/workflows/` | CI, Docs (GitHub Pages), Release, Initialize.
+| `CHANGELOG.md` | Release notes, one `## [x.y.z]` section per version.
+|===
+
+== Start a new mod
+
+. On GitHub, click *Use this template* > *Create a new repository*.
+. Rename the placeholders, either way:
+** GitHub: *Actions* > *Initialize mod from template* > *Run workflow*, fill in the names.
+** Locally (macOS, Linux, or Git Bash on Windows):
++
+[source,sh]
+----
+tools/init-mod.sh SynthNoodles synth_noodles "Synth Noodles" Mortedecai "Noodles, but synthetic."
+----
+. Copy `Local.props.example` to `Local.props` (git ignores it) and set `GameDir` to the folder
+  that contains `Probably Stolen.exe`. Or set the `PROBABLY_STOLEN_DIR` environment variable.
+. *Settings* > *Pages* > *Source*: *GitHub Actions*, to publish the docs.
+. Replace `src/<Mod>/preview.png` (Workshop preview, under 1 MB) and the example `Logic/` code.
+
+== Build and test locally
+
+[source,sh]
+----
+dotnet build                 # builds and installs into <game>/Mods/<Mod>/
+dotnet test                  # the tests (dotnet test does not build the mod project itself)
+dotnet build -c Release -p:PackageMod=true -p:InstallMod=false   # release packages
+----
+
+Turn on the game's F8 console and F9 dev menu with an empty `dev.txt` next to
+`Probably Stolen.exe`, and run `mod-scan <mod id>` before every release.
+
+== Tests
+
+`dotnet test tests/<Mod>.Tests` needs no game. It runs:
+
+* unit tests of everything in `src/<Mod>/Logic/` (the test project compiles those files directly,
+  so the code there must not use game or Unity types),
+* manifest checks: ID format, `x.y.z` versions, the DLL listed in `<Assemblies>`, no capability the
+  game refuses (`reflection-external`, `native`, `dynamic-code`, `threads`), `ModId` constants
+  matching `<ID>`,
+* asset checks: `preview.png` under 1 MB, item sprites are valid PNGs with lower-case names,
+  JSON data files parse.
+
+Move as much logic as you can into `Logic/`: that is the part GitHub can test for you.
+
+[#ci]
+== Building on CI: the game DLL problem
+
+The mod compiles against the game's own DLLs (`Assembly-CSharp.dll`, Unity modules). The
+modding Code of Conduct forbids redistributing game code or assets in any form, so they must
+never be committed, uploaded as a secret, or cached on GitHub. GitHub's own runners therefore
+cannot compile the mod. The options:
+
+[cols="1,2,2"]
+|===
+| Option | Good | Costs
+
+| *Tests without the game* (always on)
+| Runs on every push and pull request, free, nothing to set up.
+| Does not prove the mod compiles against the real game.
+
+| *Your own runner* (`GAME_RUNNER`)
+| Real build against your installed game; releases are fully automatic.
+| Your PC must be on when you push a tag. A self-hosted runner runs repository code on your PC.
+
+| *Local release build* (fallback)
+| No runner needed.
+| One manual step per release: upload the zips to the draft release.
+
+| Hand-written stubs of the game API
+| Compiles on GitHub.
+| Stubs drift from the real game, and a DLL built against them is unsafe to ship. Not used.
+|===
+
+=== Set up your own runner
+
+. On the PC with the game: repository *Settings* > *Actions* > *Runners* > *New self-hosted runner*,
+  Windows, and follow the commands. When asked for labels, add `probably-stolen`.
+. In the runner folder, create a file `.env` with the game folder, then restart the runner:
++
+----
+PROBABLY_STOLEN_DIR=D:\SteamLibrary\steamapps\common\Probably Stolen
+----
+. *Settings* > *Secrets and variables* > *Actions* > *Variables*: add `GAME_RUNNER` = `true`.
+
+The CI and Release workflows only use this runner for pushes to `main` and for tags, never for
+pull requests, so nobody else's code runs on your PC. For a public repository, also keep
+*Settings* > *Actions* > *General* > *Fork pull request workflows* set to require approval.
+
+== Docs
+
+Every folder `docs/<section>/` is built by `tools/build-docs.sh` (needs `gem install asciidoctor`):
+
+* each top-level `.adoc` becomes `<section>/<name>.html` (files starting with `_` are partials),
+* `index.adoc` is the section's start page, else `<section>.adoc`, else the first page,
+* `images/` is published; `tools/` and anything else stays in the repository only,
+* `{revnumber}` and `{mod-name}` come from `manifest.xml`.
+
+The *Docs* workflow publishes the site to GitHub Pages on every push to `main` that touches
+`docs/`. It also stores `docs-<section>-<version>.zip` and `docs-site-<version>.zip` (for your
+own website) as the run's `docs-zips` artifact, and every release attaches them.
+
+== Release
+
+. Set `<ModVersion>` in `manifest.xml` and add a `## [x.y.z]` section to `CHANGELOG.md`.
+. Run `mod-scan <mod id>` in the game.
+. Commit, then tag and push:
++
+[source,sh]
+----
+git tag v1.2.0
+git push origin main v1.2.0
+----
+. The *Release* workflow checks that the tag matches `<ModVersion>`, runs the tests, builds the
+  docs and (with `GAME_RUNNER`) the mod, and creates the GitHub release with:
++
+[cols="1,3"]
+|===
+| `<id>-<version>.zip` | Manual install: one mod folder to extract into `<game>/Mods/`. For Nexus Mods and your site.
+| `<id>-<version>-workshop.zip` | The Workshop content folder.
+| `SHA256SUMS.txt` | Checksums for your site.
+| `docs-*.zip` | The docs as HTML.
+|===
++
+Without `GAME_RUNNER` the release is a *draft* with the docs only. Build locally with
+`dotnet build -c Release -p:PackageMod=true -p:InstallMod=false`, upload
+`artifacts/package/*.zip` and `SHA256SUMS.txt` to the draft, remove the note and publish.
+
+Only the DLL, `manifest.xml`, `preview.png` and the asset types listed in the `.csproj`
+(`ModAsset`) are packaged. Source art (`.psd`, `.aseprite`), zips, installers and scripts can
+never get in: the build refuses to package them, because the whole Workshop item is scanned.
+
+=== Steam Workshop
+
+There is no in-game upload; use `steamcmd`. From the repository root (Git Bash on Windows):
+
+[source,sh]
+----
+dotnet build -c Release -p:PackageMod=true -p:InstallMod=false
+STEAM_USERNAME=you STEAMCMD=/c/steamcmd/steamcmd.exe steam/workshop-upload.sh
+----
+
+The first upload creates a *private* item and saves its ID in `steam/workshop-id.txt`: commit
+it, finish the Workshop page, then make it public. Later uploads update the same item with the
+new files, preview and the version's changelog as the change note, and leave the page's title
+and description alone.
+
+To upload a release built by CI, unzip `<id>-<version>-workshop.zip` into
+`artifacts/package/workshop/` and run the script.
+
+=== Nexus Mods and your site
+
+Upload `<id>-<version>.zip` to Nexus Mods by hand. For your site, use
+the same zip, `SHA256SUMS.txt`, and the `docs-*.zip` files.
+
+== Never commit
+
+* game files: DLLs from `Probably Stolen_Data/Managed`, extracted sprites, decompiled code,
+* `Local.props`, `bin/`, `obj/`, `artifacts/`,
+* Steam credentials.
