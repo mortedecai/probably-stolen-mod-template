@@ -50,7 +50,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-      - run: gem install asciidoctor --no-document
+      - run: gem install asciidoctor asciidoctor-pdf --no-document
       - run: tools/build-docs.sh
 
   game-build:

@@ -7,10 +7,13 @@
 #   - every top-level *.adoc (except _partials.adoc) becomes <section>/<name>.html
 #   - images/ is copied (web image types only); tools/ and anything else is not published
 #   - index.html is index.adoc, else <section>.adoc, else the only/first .adoc
-#   - _dist/docs-<section>-<version>.zip holds that section on its own, for your website
+#   - every page is also a PDF: <section>/<name>.pdf, and _dist/docs-<section>[-<name>]-<version>.pdf
+#     (the start page drops the -<name>)
+#   - _dist/docs-<section>-<version>.zip holds that section (HTML, images, PDFs), for your website
 # Then _site/index.html lists the sections, and _dist/docs-site-<version>.zip holds the whole site.
 #
-# Needs Asciidoctor (gem install asciidoctor). Version comes from the mod's manifest.xml.
+# Needs Asciidoctor and Asciidoctor PDF (gem install asciidoctor asciidoctor-pdf).
+# Set DOCS_PDF=false to skip the PDFs. Version comes from the mod's manifest.xml.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,6 +22,10 @@ dist="${2:-$root/_dist}"
 docs="$root/docs"
 
 command -v asciidoctor >/dev/null || { echo "asciidoctor not found: gem install asciidoctor" >&2; exit 1; }
+pdf="${DOCS_PDF:-true}"
+if [[ "$pdf" == "true" ]] && ! command -v asciidoctor-pdf >/dev/null; then
+  echo "asciidoctor-pdf not found: gem install asciidoctor-pdf (or set DOCS_PDF=false)" >&2; exit 1
+fi
 
 manifest="$(find "$root/src" -mindepth 2 -maxdepth 2 -name manifest.xml 2>/dev/null | head -n1 || true)"
 tag() { sed -n "s:.*<$1>\(.*\)</$1>.*:\1:p" "$manifest" | head -n1 | tr -d '\r'; }
@@ -58,10 +65,23 @@ for dir in "$docs"/*/; do
        | while IFS= read -r -d '' img; do mkdir -p "$dest/$(dirname "$img")"; cp "$img" "$dest/$img"; done)
   fi
 
+  main="${pages[0]}"
+  [[ -f "$dir/$section.adoc" ]] && main="$dir/$section.adoc"
+  [[ -f "$dir/index.adoc" ]] && main="$dir/index.adoc"
+  main_name="$(basename "${main%.adoc}")"
   if [[ ! -f "$dest/index.html" ]]; then
-    main="${pages[0]}"
-    [[ -f "$dir/$section.adoc" ]] && main="$dir/$section.adoc"
     cp "$dest/$(basename "${main%.adoc}").html" "$dest/index.html"
+  fi
+
+  if [[ "$pdf" == "true" ]]; then
+    for page in "${pages[@]}"; do
+      name="$(basename "${page%.adoc}")"
+      asciidoctor-pdf --failure-level WARN -a "revnumber=$mod_version" -a "mod-name=$mod_name" \
+        -D "$dest" "$page"
+      suffix="-$name"
+      [[ "$name" == "$main_name" ]] && suffix=""
+      cp "$dest/$name.pdf" "$dist/docs-$section$suffix-$mod_version.pdf"
+    done
   fi
 
   title="$(sed -n 's/^= \(.*\)/\1/p' "${pages[0]}" | head -n1)"

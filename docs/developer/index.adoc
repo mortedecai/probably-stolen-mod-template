@@ -19,7 +19,7 @@ https://github.com/mortedecai/probably-stolen-mod-template[probably-stolen-mod-t
 | `build/Package.targets` | Release packaging (zips for Workshop, Nexus Mods and your site).
 | `steam/` | Workshop upload script and the Workshop item ID.
 | `tools/` | `build-docs.sh`, `changelog-section.sh`.
-| `.github/workflows/` | CI, Docs (GitHub Pages), Release.
+| `.github/workflows/` | CI, Docs (HTML, PDF, optional GitHub Pages), Release.
 | `CHANGELOG.md` | Release notes, one `## [x.y.z]` section per version.
 |===
 
@@ -37,7 +37,7 @@ It finds your game folder (or asks), writes `src/<Mod>/`, `tests/<Mod>.Tests/`, 
 and `Local.props`, runs the tests, and builds if the game is there.
 . Without Claude Code, do the same by hand from `.claude/skills/probably-stolen-new-mod/SKILL.md`
   and its `templates/` folder, and copy `Local.props.example` to `Local.props`.
-. *Settings* > *Pages* > *Source*: *GitHub Actions*, to publish the docs.
+. To publish the docs on GitHub Pages later, see <<_publishing_to_github_pages>>.
 . Replace `src/<Mod>/preview.png` (Workshop preview, under 1 MB) and the example `Logic/` code.
 
 On a Mac (or any machine without the game) you can still build: copy the game's
@@ -116,16 +116,33 @@ pull requests, so nobody else's code runs on your PC. For a public repository, a
 
 == Docs
 
-Every folder `docs/<section>/` is built by `tools/build-docs.sh` (needs `gem install asciidoctor`):
+Every folder `docs/<section>/` is built by `tools/build-docs.sh`
+(needs `gem install asciidoctor asciidoctor-pdf`; `DOCS_PDF=false` skips the PDFs):
 
-* each top-level `.adoc` becomes `<section>/<name>.html` (files starting with `_` are partials),
+* each top-level `.adoc` becomes `<section>/<name>.html` and `<section>/<name>.pdf`
+  (files starting with `_` are partials),
 * `index.adoc` is the section's start page, else `<section>.adoc`, else the first page,
 * `images/` is published; `tools/` and anything else stays in the repository only,
 * `{revnumber}` and `{mod-name}` come from `manifest.xml`.
 
-The *Docs* workflow publishes the site to GitHub Pages on every push to `main` that touches
-`docs/`. It also stores `docs-<section>-<version>.zip` and `docs-site-<version>.zip` (for your
-own website) as the run's `docs-zips` artifact, and every release attaches them.
+The *Docs* workflow builds the HTML and PDFs on every push to `main` that touches `docs/`, and
+keeps them as the run's `docs` artifact: the site, `docs-<section>[-<page>]-<version>.pdf`,
+`docs-<section>-<version>.zip` and `docs-site-<version>.zip` (for your own website). Every
+release attaches the zips and PDFs.
+
+=== Publishing to GitHub Pages
+
+Publishing is off by default, so a mod can be developed in a private repository. When it is
+ready:
+
+. Make the repository public (Settings > General > Danger Zone). Pages on a private
+  repository needs a paid GitHub plan.
+. *Settings* > *Pages* > *Source*: *GitHub Actions*.
+. *Settings* > *Secrets and variables* > *Actions* > *Variables*: add `PUBLISH_DOCS` = `true`.
+. *Actions* > *Docs* > *Run workflow*.
+
+The site is then at `https://<owner>.github.io/<repository>/`. To stop publishing, delete the
+variable (and unpublish the site under Settings > Pages).
 
 == Release
 
