@@ -15,14 +15,15 @@ packaging for the Steam Workshop, Nexus Mods and your own site.
    (Without Claude Code, follow `.claude/skills/probably-stolen-new-mod/SKILL.md` by hand:
    the files to write are in its `templates/` folder.)
 3. `dotnet build` builds and installs into `<game>/Mods/`. `dotnet test` runs the tests.
-4. **Settings > Pages > Source: GitHub Actions** to publish the docs.
+4. When the mod is public and ready, turn on GitHub Pages for the docs: Settings > Pages >
+   Source: GitHub Actions, then the repository variable `PUBLISH_DOCS` = `true`.
 
 ## Workflows
 
 | Workflow | When | What |
 |---|---|---|
 | CI | push, pull request | Tests that need no game, docs build, script checks. With your own runner: full build against the game. |
-| Docs | push to `main` touching `docs/` | `docs/<section>/*.adoc` to GitHub Pages, plus HTML zips for your website. |
+| Docs | push to `main` touching `docs/` | `docs/<section>/*.adoc` to HTML and PDF, zips for your website; GitHub Pages once `PUBLISH_DOCS` is `true`. |
 | Release | tag `v<ModVersion>` | Checks, tests, docs zips, mod zips (Workshop, manual install), checksums, GitHub release. |
 
 The game's DLLs can't be uploaded anywhere (the modding Code of Conduct forbids redistributing

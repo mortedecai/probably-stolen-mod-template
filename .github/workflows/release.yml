@@ -4,7 +4,8 @@ name: Release
 #   <id>-<version>.zip            manual install: upload to Nexus Mods and your website
 #   <id>-<version>-workshop.zip   Workshop content folder, for steam/workshop-upload.sh
 #   SHA256SUMS.txt                checksums for your website
-#   docs-<section>-<version>.zip  each docs/<section>/ as HTML, for your website
+#   docs-<section>-<version>.zip  each docs/<section>/ as HTML (+ PDFs), for your website
+#   docs-<section>-<version>.pdf  each docs page as a PDF
 #   docs-site-<version>.zip       the whole docs site
 #
 # The mod zips need the game's DLLs, so they are built on your own runner when the repository
@@ -61,12 +62,14 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-      - run: gem install asciidoctor --no-document
+      - run: gem install asciidoctor asciidoctor-pdf --no-document
       - run: tools/build-docs.sh
       - uses: actions/upload-artifact@v5
         with:
           name: release-docs
-          path: _dist/*.zip
+          path: |
+            _dist/*.zip
+            _dist/*.pdf
 
   mod:
     name: Build and package the mod (self-hosted)

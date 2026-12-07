@@ -1,9 +1,14 @@
 name: Docs
 
-# Builds every docs/<section>/ folder from AsciiDoc and publishes the result to GitHub Pages.
-# The per-section zips (for your own website) are kept as the "docs-zips" artifact of each run
-# and attached to every release by the Release workflow.
-# One-time setup: Settings > Pages > Source: GitHub Actions.
+# Builds every docs/<section>/ folder from AsciiDoc to HTML and PDF on every push to main
+# that touches the docs. Each run keeps the results as the "docs" artifact (site, PDFs and the
+# per-section zips for your own website); the Release workflow attaches them to every release.
+#
+# Publishing to GitHub Pages is off until you turn it on, so a repository can start private:
+#   1. Make the repository public (Pages on private repositories needs a paid plan).
+#   2. Settings > Pages > Source: GitHub Actions.
+#   3. Settings > Secrets and variables > Actions > Variables: PUBLISH_DOCS = true.
+#   4. Actions > Docs > Run workflow (or push a docs change).
 
 on:
   push:
@@ -17,8 +22,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -32,20 +35,28 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-      - run: gem install asciidoctor --no-document
+      - run: gem install asciidoctor asciidoctor-pdf --no-document
       - run: tools/build-docs.sh
       - uses: actions/upload-artifact@v5
         with:
-          name: docs-zips
-          path: _dist/*.zip
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+          name: docs
+          path: |
+            _dist/
+            _site/
+      - if: vars.PUBLISH_DOCS == 'true'
+        uses: actions/configure-pages@v5
+      - if: vars.PUBLISH_DOCS == 'true'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
     needs: build
+    if: vars.PUBLISH_DOCS == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
