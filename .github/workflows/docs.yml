@@ -37,7 +37,7 @@ jobs:
           ruby-version: '3.3'
       - run: gem install asciidoctor asciidoctor-pdf --no-document
       - run: tools/build-docs.sh
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: docs
           path: |
